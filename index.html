@@ -142,7 +142,7 @@ footer a{color:var(--maroon-d);text-decoration:none}
   <div class="art" aria-hidden="true"><div class="big"><div><svg viewBox="0 0 24 24" fill="none"><path d="M12 2l3.2 6.2L12 10 8.8 8.2 12 2Z" fill="#941C1E"/><path d="M12 10v12" stroke="#941C1E" stroke-width="2.2" stroke-linecap="round"/></svg></div></div></div>
 </header>
 
-<div class="strip" aria-hidden="true"><div class="track" id="track"></div></div>
+<!-- <div class="strip" aria-hidden="true"><div class="track" id="track"></div></div> -->
 
 <main class="card" id="join">
 <div class="card-in">
@@ -242,7 +242,7 @@ const followers=["أقل من 5 آلاف","5 – 10 آلاف","10 – 50 ألف"
 const months=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 
 // marquee
-$("#track").innerHTML=Array(2).fill(["دعوات حصرية","تجارب وهدايا","تعاونات مدفوعة","مطاعم وكافيهات","براندات سعودية","فرص تناسب محتواك"].map(t=>`<span>${t} <i>◆</i></span>`).join("")).join("");
+// $("#track").innerHTML=Array(2).fill(["دعوات حصرية","مطاعم وكافيهات","براندات سعودية","فرص تناسب محتواك"].map(t=>`<span>${t} <i>◆</i></span>`).join("")).join("");
 
 // selects
 const opt=(v,t,dis)=>`<option value="${v}"${dis?" disabled selected":""}>${t}</option>`;
