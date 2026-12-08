@@ -389,7 +389,6 @@ function sendThroughForm(payload){
       form.remove();frame.remove();
     };
     const onMessage=event=>{
-      if(event.source!==frame.contentWindow)return;
       const msg=event.data;
       if(!msg||msg.type!=="ramah-submit"||msg.token!==token)return;
       if(finished)return;finished=true;cleanup();
