@@ -345,8 +345,17 @@ let RID=null; // معرّف ثابت للطلب: لو اتعاد الإرسال 
 async function send(body){
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),20000);
   try{
-    const r=await fetch(ENDPOINT,{method:"POST",body,signal:ctl.signal,redirect:"follow"});
-    const j=await r.json();
+    let r;
+    try{r=await fetch(ENDPOINT,{method:"POST",body,signal:ctl.signal,redirect:"follow"})}
+    catch(e){
+      if(e.name==="AbortError")throw e;
+      // المتصفح منع قراءة الرد (CORS) لكن الطلب ممكن يكون وصل: نعيده no-cors بنفس rid
+      // (السيرفر بيتجاهل التكرار). لو الطلب اتبعت فعلاً بيتحل من غير خطأ، ولو النت فاصل بيفشل.
+      await fetch(ENDPOINT,{method:"POST",body,mode:"no-cors",signal:ctl.signal});
+      return {ok:true,opaque:true};
+    }
+    let j;
+    try{j=await r.json()}catch(e){if(r.ok)return {ok:true};throw e}
     if(!j||!j.ok)throw new Error((j&&j.error)||"server");
     return j;
   }finally{clearTimeout(t)}
