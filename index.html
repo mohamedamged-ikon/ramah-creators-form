@@ -258,8 +258,7 @@ footer a{color:var(--maroon-d);text-decoration:none}
 </div>
 
 <script>
-// ===== الإعدادات =====
-// بعد ما تنشر Google Apps Script كـ Web App، الصق الرابط هنا (ينتهي بـ /exec)
+// ===== إعدادات الإرسال =====
 const ENDPOINT = "https://script.google.com/macros/s/AKfycbxYjrtF-ve6Rb6dHrZS6fWqiazn0mSi2sInVxBTbhSXATAsgZ8bzjNjm-KiJabKYH2A/exec";
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -268,7 +267,6 @@ const niches=["لايف ستايل","أكل ومطاعم","كافيهات وقه
 const followers=["أقل من 5 آلاف","5 – 10 آلاف","10 – 50 ألف","50 – 100 ألف","100 – 500 ألف","500 ألف – مليون","أكثر من مليون"];
 const months=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 
-// selects
 const opt=(v,t,dis)=>`<option value="${v}"${dis?" disabled selected":""}>${t}</option>`;
 $("#country").innerHTML=opt("","اختر الدولة",1)+countries.map(c=>opt(c[0],c[0])).join("");
 $("#country").value="السعودية"; $("#dial").value="+966";
@@ -279,95 +277,162 @@ const Y=new Date().getFullYear();
 $("#yy").innerHTML=opt("","السنة",1)+Array.from({length:Y-1950-12},(_,i)=>opt(Y-13-i,Y-13-i)).join("");
 $("#followers").innerHTML=opt("","اختر الفئة",1)+followers.map(f=>opt(f,f)).join("");
 
-// chips
 const picked=new Set();
 $("#chips").innerHTML=niches.map(n=>`<button type="button" class="chip" aria-pressed="false">${n}</button>`).join("");
-$("#chips").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;const v=b.textContent;
+$("#chips").onclick=e=>{
+  const b=e.target.closest(".chip"); if(!b)return;
+  const v=b.textContent;
   if(picked.has(v)){picked.delete(v);b.setAttribute("aria-pressed","false")}
   else if(picked.size<3){picked.add(v);b.setAttribute("aria-pressed","true")}
   else showErr("niche","الحد الأقصى 3 مجالات");
-  if(picked.size) showErr("niche","")};
+  if(picked.size)showErr("niche","");
+};
 
-// helpers
-function showErr(k,msg){const e=document.querySelector(`.err[data-for="${k}"]`);if(!e)return;e.textContent=msg;e.classList.toggle("show",!!msg);
-  const i=document.getElementById(k);if(i)i.setAttribute("aria-invalid",msg?"true":"false")}
+function showErr(k,msg){
+  const e=document.querySelector(`.err[data-for="${k}"]`); if(!e)return;
+  e.textContent=msg;e.classList.toggle("show",!!msg);
+  const i=document.getElementById(k);if(i)i.setAttribute("aria-invalid",msg?"true":"false");
+}
 const norm=v=>v.trim().replace(/^https?:\/\/(www\.)?[^/]+\/(@)?/i,"").replace(/^@/,"").replace(/\/.*$/,"");
 const digits=s=>s.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g,"");
 const socials=["instagram","tiktok","snapchat","threads","x","youtube"];
 
-// validation per step
 const validators=[
- ()=>{let ok=true;const bad=(k,m)=>{showErr(k,m);ok=false};
-  ["name","country","city","phone","dob"].forEach(k=>showErr(k,""));
-  if($("#name").value.trim().split(/\s+/).filter(Boolean).length<2)bad("name","اكتب الاسم الأول والأخير على الأقل");
-  if(!$("#country").value)bad("country","اختر الدولة");
-  if($("#city").value.trim().length<2)bad("city","اكتب المدينة");
-  let p=digits($("#phone").value).replace(/^0+/,"");
-  const dial=$("#dial").value;
-  if(dial&&p.startsWith(dial.slice(1)))p=p.slice(dial.length-1);
-  if(p.length<7||p.length>12)bad("phone","رقم الواتساب غير صحيح");
-  if(!$("#dd").value||!$("#mm").value||!$("#yy").value)bad("dob","اختر تاريخ الميلاد كامل");
-  return ok},
- ()=>{showErr("social","");const any=socials.some(s=>norm($("#"+s).value));
-  if(!any){showErr("social","لازم تكتب حساب واحد على الأقل");return false}return true},
- ()=>{let ok=true;showErr("niche","");showErr("followers","");
-  if(!picked.size){showErr("niche","اختر مجال واحد على الأقل");ok=false}
-  if(!$("#followers").value){showErr("followers","اختر عدد المتابعين");ok=false}
-  return ok}
+  ()=>{
+    let ok=true;const bad=(k,m)=>{showErr(k,m);ok=false};
+    ["name","country","city","phone","dob"].forEach(k=>showErr(k,""));
+    if($("#name").value.trim().split(/\s+/).filter(Boolean).length<2)bad("name","اكتب الاسم الأول والأخير على الأقل");
+    if(!$("#country").value)bad("country","اختر الدولة");
+    if($("#city").value.trim().length<2)bad("city","اكتب المدينة");
+    let p=digits($("#phone").value).replace(/^0+/,"");
+    const dial=$("#dial").value;
+    if(dial&&dial.length>1&&p.startsWith(dial.slice(1)))p=p.slice(dial.length-1);
+    if(p.length<7||p.length>12)bad("phone","رقم الواتساب غير صحيح");
+    const day=Number($("#dd").value),month=Number($("#mm").value),year=Number($("#yy").value);
+    const date=new Date(year,month-1,day);
+    if(!day||!month||!year||date.getFullYear()!==year||date.getMonth()!==month-1||date.getDate()!==day||date>new Date())bad("dob","اختر تاريخ ميلاد صحيح");
+    return ok;
+  },
+  ()=>{
+    showErr("social","");
+    if(!socials.some(s=>norm($("#"+s).value))){showErr("social","لازم تكتب حساب واحد على الأقل");return false}
+    return true;
+  },
+  ()=>{
+    let ok=true;showErr("niche","");showErr("followers","");
+    if(!picked.size){showErr("niche","اختر مجال واحد على الأقل");ok=false}
+    if(!$("#followers").value){showErr("followers","اختر عدد المتابعين");ok=false}
+    return ok;
+  }
 ];
 
-// steps
 let cur=0;
-function go(n){cur=n;$$("fieldset.step").forEach((s,i)=>s.classList.toggle("on",i===n));
-  $$("#steps li").forEach((li,i)=>{li.classList.toggle("now",i===n);li.classList.toggle("done",i<n);
-    li.querySelector(".num").textContent=i<n?"✓":i+1});
+function go(n){
+  cur=n;$$("fieldset.step").forEach((s,i)=>s.classList.toggle("on",i===n));
+  $$("#steps li").forEach((li,i)=>{
+    li.classList.toggle("now",i===n);li.classList.toggle("done",i<n);
+    li.querySelector(".num").textContent=i<n?"✓":i+1;
+  });
   $("#fill").style.width=((n+1)/3*100)+"%";
   $("#back").hidden=n===0;$("#next").textContent=n===2?"إرسال التسجيل":"التالي ←";
-  $("#sum").hidden=n!==2;if(n===2)summary();$("#banner").classList.remove("show");
-  $("#join").scrollIntoView({behavior:"smooth",block:"start"})}
+  $("#sum").hidden=n!==2;if(n===2)summary();
+  $("#banner").classList.remove("show");
+  $("#join").scrollIntoView({behavior:"smooth",block:"start"});
+}
 $("#next").onclick=()=>{if(!validators[cur]())return;cur<2?go(cur+1):submit()};
 $("#back").onclick=()=>go(cur-1);
 $("#steps").onclick=e=>{const b=e.target.closest("button");if(!b)return;const n=+b.dataset.go;if(n<cur)go(n)};
 
 function data(){
   let p=digits($("#phone").value).replace(/^0+/,"");const dial=$("#dial").value;
-  if(dial&&p.startsWith(dial.slice(1)))p=p.slice(dial.length-1);
+  if(dial&&dial.length>1&&p.startsWith(dial.slice(1)))p=p.slice(dial.length-1);
   const d=$("#dd").value.padStart(2,"0"),m=String($("#mm").value).padStart(2,"0");
-  const o={name:$("#name").value.trim(),phone:(dial||"+")+p,city:$("#city").value.trim(),country:$("#country").value,
+  const o={
+    name:$("#name").value.trim(),phone:(dial||"+")+p,city:$("#city").value.trim(),country:$("#country").value,
     dob:`${$("#yy").value}-${m}-${d}`,niche:[...picked].join("، "),followers:$("#followers").value,
-    referral:$("#referral").value.trim(),notes:$("#notes").value.trim(),website:$("input[name=website]").value};
-  socials.forEach(s=>o[s]=norm($("#"+s).value));return o}
-function summary(){const d=data();const rows=[["الاسم",d.name],["واتساب",d.phone],["المدينة",`${d.city} · ${d.country}`],["المجال",d.niche],["المتابعين",d.followers]];
-  $("#sumDl").innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1].replace(/[<>&]/g,"")}</dd>`).join("")}
-
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-let RID=null,SENDING=false; // RID ثابت للطلب الواحد، وSENDING يمنع الضغط المزدوج
-async function postOnce(body){
-  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),45000);
-  try{await fetch(ENDPOINT,{method:"POST",body,mode:"no-cors",signal:ctl.signal})} // بيتحل لما الطلب يوصل، ويفشل بس لو النت فاصل
-  finally{clearTimeout(t)}
+    referral:$("#referral").value.trim(),notes:$("#notes").value.trim(),website:$("input[name=website]").value
+  };
+  socials.forEach(s=>o[s]=norm($("#"+s).value));
+  return o;
 }
-async function submit(){
-  if(SENDING)return;SENDING=true;
-  const btn=$("#next"),ban=$("#banner");ban.classList.remove("show");
-  btn.disabled=true;btn.textContent="جارٍ الإرسال…";
+function summary(){
   const d=data();
-  if(d.website){SENDING=false;done();return} // honeypot
-  if(!ENDPOINT){console.log("DEMO (ENDPOINT فاضي):",d);await sleep(700);SENDING=false;done();return}
-  RID=RID||(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2));
-  d.rid=RID;
-  let ok=false;
-  for(let i=0;i<3&&!ok;i++){ // إعادة المحاولة بس لو الطلب ما وصلش (نت فاصل). نفس rid = السيرفر ما يكررش
-    try{await postOnce(new URLSearchParams(d));ok=true}
-    catch(err){if(i<2)await sleep(1500*(i+1))}
-  }
-  SENDING=false;
-  if(ok){done();return}
-  ban.textContent="التسجيل ماتمش. تأكد من الإنترنت واضغط إرسال تاني (بياناتك محفوظة).";ban.classList.add("show");
-  btn.disabled=false;btn.textContent="إرسال التسجيل";
+  const rows=[["الاسم",d.name],["واتساب",d.phone],["المدينة",`${d.city} · ${d.country}`],["المجال",d.niche],["المتابعين",d.followers]];
+  $("#sumDl").innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1].replace(/[<>&]/g,"")}</dd>`).join("");
 }
-function done(){$("#formWrap").hidden=true;$("#ok").classList.add("show");$("#okH").textContent=`تم التسجيل بنجاح يا ${data().name.split(" ")[0]}!`;
-  $("#join").scrollIntoView({behavior:"smooth",block:"start"})}
+
+let RID=null,SENDING=false;
+function makeRid(){
+  if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();
+  return Date.now()+"-"+Math.random().toString(36).slice(2);
+}
+function sendThroughForm(payload){
+  return new Promise((resolve,reject)=>{
+    const token=makeRid();
+    const frame=document.createElement("iframe");
+    frame.name="ramah_frame_"+token;
+    frame.hidden=true;
+    frame.setAttribute("title","تأكيد إرسال التسجيل");
+    const form=document.createElement("form");
+    form.method="POST";form.action=ENDPOINT;form.target=frame.name;
+    form.style.display="none";
+    const values={...payload,callbackToken:token};
+    Object.entries(values).forEach(([name,value])=>{
+      const input=document.createElement("input");
+      input.type="hidden";input.name=name;input.value=String(value??"");
+      form.appendChild(input);
+    });
+    let finished=false;
+    const cleanup=()=>{
+      window.removeEventListener("message",onMessage);
+      clearTimeout(timer);
+      form.remove();frame.remove();
+    };
+    const onMessage=event=>{
+      if(event.source!==frame.contentWindow)return;
+      const msg=event.data;
+      if(!msg||msg.type!=="ramah-submit"||msg.token!==token)return;
+      if(finished)return;finished=true;cleanup();
+      msg.ok?resolve(msg):reject(new Error(msg.message||"تعذر حفظ التسجيل"));
+    };
+    const timer=setTimeout(()=>{
+      if(finished)return;finished=true;cleanup();
+      reject(new Error("لم يصل تأكيد من الخادم. قد يكون التسجيل وصل بالفعل؛ أعد المحاولة بنفس رقم الطلب."));
+    },60000);
+    window.addEventListener("message",onMessage);
+    document.body.append(frame,form);
+    form.submit();
+  });
+}
+
+async function submit(){
+  if(SENDING)return;
+  SENDING=true;
+  const btn=$("#next"),ban=$("#banner");
+  ban.classList.remove("show");btn.disabled=true;btn.textContent="جارٍ حفظ التسجيل…";
+  const d=data();
+  if(d.website){SENDING=false;done();return}
+  if(!ENDPOINT||!ENDPOINT.endsWith("/exec")){
+    SENDING=false;btn.disabled=false;btn.textContent="إرسال التسجيل";
+    ban.textContent="رابط الإرسال غير مضبوط. راجع رابط Web App في إعدادات الصفحة.";
+    ban.classList.add("show");return;
+  }
+  RID=RID||makeRid();d.rid=RID;
+  try{
+    await sendThroughForm(d);
+    SENDING=false;done();
+  }catch(err){
+    SENDING=false;btn.disabled=false;btn.textContent="إعادة المحاولة";
+    ban.textContent=(err&&err.message?err.message:"تعذر تأكيد التسجيل")+
+      " — لو كان الطلب اتسجل، رقم الطلب الثابت هيمنع تكراره عند إعادة المحاولة.";
+    ban.classList.add("show");
+  }
+}
+function done(){
+  $("#formWrap").hidden=true;$("#ok").classList.add("show");
+  $("#okH").textContent=`تم التسجيل بنجاح يا ${data().name.split(" ")[0]}!`;
+  $("#join").scrollIntoView({behavior:"smooth",block:"start"});
+}
 </script>
 </body>
 </html>
