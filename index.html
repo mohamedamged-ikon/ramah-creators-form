@@ -341,38 +341,27 @@ function summary(){const d=data();const rows=[["الاسم",d.name],["واتسا
   $("#sumDl").innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1].replace(/[<>&]/g,"")}</dd>`).join("")}
 
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-let RID=null; // معرّف ثابت للطلب: لو اتعاد الإرسال السيرفر مش هيكرر الصف
-async function send(body){
-  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),20000);
-  try{
-    let r;
-    try{r=await fetch(ENDPOINT,{method:"POST",body,signal:ctl.signal,redirect:"follow"})}
-    catch(e){
-      if(e.name==="AbortError")throw e;
-      // المتصفح منع قراءة الرد (CORS) لكن الطلب ممكن يكون وصل: نعيده no-cors بنفس rid
-      // (السيرفر بيتجاهل التكرار). لو الطلب اتبعت فعلاً بيتحل من غير خطأ، ولو النت فاصل بيفشل.
-      await fetch(ENDPOINT,{method:"POST",body,mode:"no-cors",signal:ctl.signal});
-      return {ok:true,opaque:true};
-    }
-    let j;
-    try{j=await r.json()}catch(e){if(r.ok)return {ok:true};throw e}
-    if(!j||!j.ok)throw new Error((j&&j.error)||"server");
-    return j;
-  }finally{clearTimeout(t)}
+let RID=null,SENDING=false; // RID ثابت للطلب الواحد، وSENDING يمنع الضغط المزدوج
+async function postOnce(body){
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),45000);
+  try{await fetch(ENDPOINT,{method:"POST",body,mode:"no-cors",signal:ctl.signal})} // بيتحل لما الطلب يوصل، ويفشل بس لو النت فاصل
+  finally{clearTimeout(t)}
 }
 async function submit(){
+  if(SENDING)return;SENDING=true;
   const btn=$("#next"),ban=$("#banner");ban.classList.remove("show");
   btn.disabled=true;btn.textContent="جارٍ الإرسال…";
   const d=data();
-  if(d.website){done();return} // honeypot
-  if(!ENDPOINT){console.log("DEMO (ENDPOINT فاضي):",d);await sleep(700);done();return}
+  if(d.website){SENDING=false;done();return} // honeypot
+  if(!ENDPOINT){console.log("DEMO (ENDPOINT فاضي):",d);await sleep(700);SENDING=false;done();return}
   RID=RID||(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2));
   d.rid=RID;
   let ok=false;
-  for(let i=0;i<4&&!ok;i++){ // 4 محاولات مع انتظار متزايد + عشوائي عشان الطلبات المتزامنة ما تتصادمش
-    try{await send(new URLSearchParams(d));ok=true}
-    catch(err){if(i<3)await sleep(800*2**i+Math.random()*500)}
+  for(let i=0;i<3&&!ok;i++){ // إعادة المحاولة بس لو الطلب ما وصلش (نت فاصل). نفس rid = السيرفر ما يكررش
+    try{await postOnce(new URLSearchParams(d));ok=true}
+    catch(err){if(i<2)await sleep(1500*(i+1))}
   }
+  SENDING=false;
   if(ok){done();return}
   ban.textContent="التسجيل ماتمش. تأكد من الإنترنت واضغط إرسال تاني (بياناتك محفوظة).";ban.classList.add("show");
   btn.disabled=false;btn.textContent="إرسال التسجيل";
